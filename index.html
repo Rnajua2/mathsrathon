@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jom Uji Minda! - Kuiz Sains Pintar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Pustaka Pengimbas QR Code -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Latar belakang Bintang */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Animasi Tajuk Utama */
+        .tajuk-neon {
+            background: linear-gradient(270deg, #38bdf8, #4ade80, #fb923c, #f43f5e, #38bdf8);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: AnimateGradient 6s ease infinite;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        
+        .tajuk-neon:hover {
+            transform: scale(1.05) rotate(-2deg);
+            filter: drop-shadow(0 0 15px rgba(56, 189, 248, 0.8));
+        }
+
+        @keyframes AnimateGradient {
+            0% { background-position: 0% 50% }
+            50% { background-position: 100% 50% }
+            100% { background-position: 0% 50% }
+        }
+
+        /* Card Hover Effects */
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        /* Scanner Line Animation */
+        @keyframes scan {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        .animate-scan {
+            animation: scan 2s linear infinite;
+        }
+
+        /* Kustomisasi container QR dari pustaka luar */
+        #reader {
+            width: 100%;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        #reader video {
+            object-fit: cover;
+            border-radius: 1rem;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen relative p-4 md:p-8">
+
+    <div class="stars" id="stars"></div>
+
+    <div class="max-w-6xl mx-auto w-full flex-grow flex flex-col justify-between">
+        
+        <!-- Header -->
+        <header class="text-center my-6">
+            <h1 class="text-5xl md:text-7xl font-extrabold mb-3 tracking-wide drop-shadow-[0_4px_12px_rgba(56,189,248,0.3)]">
+                <span class="tajuk-neon cursor-pointer" onmouseenter="playHover()">JOM UJI MINDA!</span>
+            </h1>
+            <p class="text-emerald-400 text-lg md:text-2xl font-medium tracking-wide">
+                🚀 Terokai Dunia Sains Sekolah Rendah Yang Menyeronokkan! 🪐
+            </p>
+        </header>
+
+        <main id="qrScreen" class="flex-grow flex flex-col items-center justify-center py-8">
+            <div class="max-w-md w-full bg-slate-900/90 border-4 border-cyan-500/50 p-6 md:p-8 rounded-3xl shadow-[0_0_40px_rgba(6,182,212,0.2)] text-center relative overflow-hidden group">
+                <div class="absolute -right-10 -bottom-10 opacity-5 text-9xl">🔒</div>
+                
+                <h2 class="text-2xl md:text-3xl font-bold text-cyan-300 mb-2">Akses Makmal Sains</h2>
+                <p class="text-slate-400 text-sm md:text-base mb-6">Sila imbas <b>QR Code</b> rasmi yang diberikan oleh guru anda ke arah kamera untuk membuka kunci soalan.</p>
+                
+                <!-- Kotak Kamera Scanner -->
+                <div id="scannerContainer" class="relative w-full aspect-square bg-slate-950 rounded-2xl border-2 border-slate-700 flex flex-col items-center justify-center mb-6 overflow-hidden shadow-inner">
+                    <!-- Scanner dari html5-qrcode akan diletakkan di sini -->
+                    <div id="reader" class="hidden"></div>
+                    
+                    <div id="scannerPlaceholder" class="text-slate-500 flex flex-col items-center">
+                        <span class="text-6xl mb-3">📷</span>
+                        <span class="text-sm font-medium">Kamera Bersedia</span>
+                    </div>
+
+                    <!-- Garisan imbasan animasi -->
+                    <div id="scanLine" class="hidden absolute left-0 w-full h-1 bg-cyan-400 shadow-[0_0_15px_3px_rgba(34,211,238,0.8)] animate-scan z-10"></div>
+                </div>
+
+                <button id="startScanBtn" onclick="startScanner()" class="w-full mb-4 px-6 py-4 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-xl shadow-lg transition-all transform active:scale-95 flex items-center justify-center space-x-2">
+                    <span class="text-xl">🔍</span>
+                    <span>Mula Imbas QR</span>
+                </button>
+
+                <!-- Mesej Ralat Dinamik -->
+                <div id="qrError" class="hidden mb-4 p-3 bg-rose-500/20 border border-rose-500/50 rounded-xl text-rose-300 text-xs text-left">
+                    ⚠️ Mesej Ralat di sini.
+                </div>
+
+                <!-- Modul Alternatif: Kod Rahsia -->
+                <div class="pt-4 border-t border-slate-700/50 mt-2">
+                    <p class="text-slate-500 text-xs mb-2">Tiada QR Code / Kamera gagal berfungsi?</p>
+                    <div class="flex space-x-2">
+                        <input type="text" id="manualCodeInput" oninput="toggleManualBtn()" placeholder="Masukkan Kod (SAINS2026)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyan-500 uppercase transition-colors">
+                        <button id="manualCodeBtn" onclick="checkManualCode()" onmouseenter="playHover()" class="px-5 py-3 bg-slate-800 text-slate-500 font-bold rounded-xl border border-slate-700 transition-all cursor-not-allowed opacity-70" disabled>Buka</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <main id="mainMenu" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 my-auto py-4">
+            <!-- Peringatan: Pilih menu -->
+            <div class="col-span-1 md:col-span-2 flex flex-col sm:flex-row justify-between items-center mb-2 gap-3">
+                <span class="inline-block px-4 py-1.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full text-sm font-bold shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                    🔓 Akses Diberikan. Pilih satu topik!
+                </span>
+                <button onclick="lockSystem()" onmouseenter="playHover()" class="px-4 py-1.5 bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/40 rounded-full text-sm font-bold transition-all flex items-center space-x-2">
+                    <span>🔒 Kunci Semula</span>
+                </button>
+            </div>
+
+            <!-- BUTTON 1: Sistem Suria -->
+            <button onclick="startQuiz(0)" onmouseenter="playHover()" class="card-hover text-left p-6 rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 border-4 border-indigo-500/50 shadow-[0_10px_30px_rgba(99,102,241,0.2)] flex items-center space-x-6 relative overflow-hidden group">
+                <div class="absolute -right-10 -bottom-10 opacity-10 group-hover:scale-125 transition-transform duration-500 text-9xl">🪐</div>
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-indigo-500 flex items-center justify-center text-4xl md:text-5xl shadow-[0_0_20px_rgba(99,102,241,0.5)]">🪐</div>
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-indigo-300">Sistem Suria</h2>
+                    <p class="text-slate-300 text-sm md:text-base mt-1">Rantau angkasa lepas, planet, dan matahari yang menakjubkan!</p>
+                    <span class="inline-block mt-3 px-3 py-1 bg-indigo-500/20 text-indigo-300 text-xs font-semibold rounded-full border border-indigo-500/30">5 Soalan Pintar</span>
+                </div>
+            </button>
+
+            <!-- BUTTON 2: Pencaran Tumbuhan -->
+            <button onclick="startQuiz(1)" onmouseenter="playHover()" class="card-hover text-left p-6 rounded-3xl bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 border-4 border-emerald-500/50 shadow-[0_10px_30px_rgba(16,185,129,0.2)] flex items-center space-x-6 relative overflow-hidden group">
+                <div class="absolute -right-10 -bottom-10 opacity-10 group-hover:scale-125 transition-transform duration-500 text-9xl">🌱</div>
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-emerald-500 flex items-center justify-center text-4xl md:text-5xl shadow-[0_0_20px_rgba(16,185,129,0.5)]">🌱</div>
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-emerald-300">Pencaran Tumbuhan</h2>
+                    <p class="text-slate-300 text-sm md:text-base mt-1">Bagaimana biji benih mengembara & mempertahankan diri.</p>
+                    <span class="inline-block mt-3 px-3 py-1 bg-emerald-500/20 text-emerald-300 text-xs font-semibold rounded-full border border-emerald-500/30">5 Soalan Pintar</span>
+                </div>
+            </button>
+
+            <!-- BUTTON 3: Rahsia Gigi Kita -->
+            <button onclick="startQuiz(2)" onmouseenter="playHover()" class="card-hover text-left p-6 rounded-3xl bg-gradient-to-br from-amber-950 via-slate-900 to-amber-900 border-4 border-amber-500/50 shadow-[0_10px_30px_rgba(245,158,11,0.2)] flex items-center space-x-6 relative overflow-hidden group">
+                <div class="absolute -right-10 -bottom-10 opacity-10 group-hover:scale-125 transition-transform duration-500 text-9xl">🦷</div>
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-amber-500 flex items-center justify-center text-4xl md:text-5xl shadow-[0_0_20px_rgba(245,158,11,0.5)]">🦷</div>
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-amber-300">Rahsia Gigi</h2>
+                    <p class="text-slate-300 text-sm md:text-base mt-1">Kenali set gigi, jenis-jenis gigi, serta fungsinya.</p>
+                    <span class="inline-block mt-3 px-3 py-1 bg-amber-500/20 text-amber-300 text-xs font-semibold rounded-full border border-amber-500/30">5 Soalan Pintar</span>
+                </div>
+            </button>
+
+            <!-- BUTTON 4: Dunia Haiwan -->
+            <button onclick="startQuiz(3)" onmouseenter="playHover()" class="card-hover text-left p-6 rounded-3xl bg-gradient-to-br from-rose-950 via-slate-900 to-rose-900 border-4 border-rose-500/50 shadow-[0_10px_30px_rgba(244,63,94,0.2)] flex items-center space-x-6 relative overflow-hidden group">
+                <div class="absolute -right-10 -bottom-10 opacity-10 group-hover:scale-125 transition-transform duration-500 text-9xl">🐾</div>
+                <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-rose-500 flex items-center justify-center text-4xl md:text-5xl shadow-[0_0_20px_rgba(244,63,94,0.5)]">🐾</div>
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-rose-300">Dunia Haiwan</h2>
+                    <p class="text-slate-300 text-sm md:text-base mt-1">Ketahui tentang tingkah laku, pertahanan & jenis haiwan.</p>
+                    <span class="inline-block mt-3 px-3 py-1 bg-rose-500/20 text-rose-300 text-xs font-semibold rounded-full border border-rose-500/30">5 Soalan Pintar</span>
+                </div>
+            </button>
+        </main>
+
+        <main id="quizScreen" class="hidden max-w-3xl mx-auto w-full bg-slate-900/90 border-4 border-slate-700/60 p-6 md:p-8 rounded-3xl shadow-2xl relative my-auto">
+            <div class="flex justify-between items-center mb-6">
+                <button onclick="goBack()" onmouseenter="playHover()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold rounded-xl transition-all border border-slate-700 flex items-center space-x-2">
+                    <span>⬅️ Menu Utama</span>
+                </button>
+                <div class="text-right">
+                    <span id="quizBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Topik</span>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-800 h-4 rounded-full overflow-hidden mb-6 border border-slate-700">
+                <div id="progressBar" class="bg-gradient-to-r from-cyan-400 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="mb-8">
+                <div class="text-sm md:text-base text-cyan-400 font-bold mb-2 uppercase tracking-widest" id="questionNumber">Soalan 1 daripada 5</div>
+                <h2 class="text-2xl md:text-3xl font-bold text-white leading-relaxed" id="questionText">Sila tunggu...</h2>
+            </div>
+
+            <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+            <div id="feedbackBox" class="mt-6 hidden p-4 rounded-2xl text-center font-bold text-lg border">Maklum balas</div>
+
+            <div class="mt-6 flex justify-end">
+                <button id="nextBtn" onclick="nextQuestion()" onmouseenter="playHover()" class="hidden px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-2xl shadow-lg transition-all transform active:scale-95">
+                    Seterusnya ➡️
+                </button>
+            </div>
+        </main>
+
+        <main id="resultScreen" class="hidden max-w-xl mx-auto w-full bg-slate-900 border-4 border-yellow-500/40 p-8 rounded-3xl shadow-[0_0_50px_rgba(234,179,8,0.15)] text-center my-auto">
+            <div class="text-7xl mb-4" id="resultEmoji">🏆</div>
+            <h2 class="text-3xl md:text-4xl font-black text-yellow-400 mb-2" id="resultTitle">Syabas!</h2>
+            <p class="text-slate-300 text-lg mb-6">Anda telah menyelesaikan cabaran kuiz ini dengan hebat!</p>
+            
+            <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 mb-6">
+                <div class="text-slate-400 text-sm uppercase tracking-wider font-bold">Markah Anda</div>
+                <div class="text-5xl md:text-6xl font-black text-white mt-1" id="resultScore">0 / 5</div>
+                <p class="text-emerald-400 font-bold mt-2 text-sm md:text-base" id="resultGreeting">Usaha yang sangat baik!</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="restartCurrentQuiz()" onmouseenter="playHover()" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-2xl transition-all shadow-md transform active:scale-95 flex-1">
+                    🔄 Cuba Lagi
+                </button>
+                <button onclick="goBack()" onmouseenter="playHover()" class="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl transition-all shadow-md transform active:scale-95 flex-1 border border-slate-700">
+                    🏠 Menu Utama
+                </button>
+            </div>
+        </main>
+
+        <footer class="text-center text-slate-500 text-xs mt-6 mb-2">
+            © 2026 Jom Uji Minda! - Makmal Sains Sekolah Rendah.
+        </footer>
+    </div>
+
+    <script>
+        //        // --- DATA KUIZ ---
+        const quizzes = [
+            {
+                title: "Sistem Suria", colorClass: "bg-indigo-600 border-indigo-400 text-indigo-200",
+                questions: [
+                    { question: "Berapakah jumlah planet di dalam sistem suria kita?", options: ["7 planet", "8 planet", "9 planet", "10 planet"], answer: "8 planet" },
+                    { question: "Namakan planet yang didiami oleh manusia, haiwan, dan tumbuhan.", options: ["Zuhrah", "Utarid", "Bumi", "Uranus"], answer: "Bumi" },
+                    { question: "Namakan planet yang kelihatan berwarna merah.", options: ["Marikh", "Musytari", "Zuhal", "Neptun"], answer: "Marikh" },
+                    { question: "Mengapakah manusia boleh tinggal di planet yang ke-3 jauh dari matahari (Bumi)?", options: ["Kerana suhunya sangat panas", "Kerana ia adalah planet yang paling besar", "Kerana mempunyai suhu yang sesuai, ada air cecair, dan oksigen", "Kerana ia tidak mempunyai tarikan graviti"], answer: "Kerana mempunyai suhu yang sesuai, ada air cecair, dan oksigen" },
+                    { question: "Apakah planet yang paling besar di dalam sistem suria?", options: ["Zuhal", "Bumi", "Musytari", "Uranus"], answer: "Musytari" }
+                ]
+            },
+            {
+                title: "Pencaran Tumbuhan", colorClass: "bg-emerald-600 border-emerald-400 text-emerald-200",
+                questions: [
+                    { question: "Nyatakan satu agen pencaran biji benih yang biasa di alam semula jadi.", options: ["Tanah liat", "Cahaya bulan", "Haiwan dan manusia", "Awan mendung"], answer: "Haiwan dan manusia" },
+                    { question: "Apakah agen pencaran bagi pokok keembung (biji benihnya meletup apabila matang)?", options: ["Mekanisme letupan", "Angin yang kencang", "Air sungai", "Burung pemakan buah"], answer: "Mekanisme letupan" },
+                    { question: "Nyatakan satu tumbuhan yang dipencarkan dengan cara yang sama dengan buah kelapa (menggunakan air).", options: ["Buah pong-pong", "Buah kemunting", "Bunga lalang", "Buah getah"], answer: "Buah pong-pong" },
+                    { question: "Apakah agen pencaran utama bagi biji benih pokok dandelion yang berbulu halus?", options: ["Air pasang", "Angin", "Haiwan mamalia", "Mekanisme letupan"], answer: "Angin" },
+                    { question: "Bagaimanakah cara bunga rafflesia mengelakkan dirinya daripada musuh?", options: ["Mengeluarkan bau yang sangat busuk", "Mempunyai duri yang sangat tajam", "Menggulungkan daunnya", "Menghasilkan cecair beracun"], answer: "Mengeluarkan bau yang sangat busuk" }
+                ]
+            },
+            {
+                title: "Rahsia Gigi", colorClass: "bg-amber-600 border-amber-400 text-amber-200",
+                questions: [
+                    { question: "Sebutkan satu set kegigian manusia sepanjang hayat.", options: ["Set gigi taring", "Set gigi susu", "Set gigi besi", "Set gigi plastik"], answer: "Set gigi susu" },
+                    { question: "Apakah fungsi utama bagi gigi taring?", options: ["Memotong makanan", "Mengisar makanan sehingga lumat", "Mengoyakkan makanan yang liat", "Melindungi gusi daripada luka"], answer: "Mengoyakkan makanan yang liat" },
+                    { question: "Berapakah jenis gigi yang terdapat di dalam mulut manusia?", options: ["2 jenis", "3 jenis", "4 jenis", "5 jenis"], answer: "3 jenis" },
+                    { question: "Sebutkan satu jenis gigi yang membantu anda mengunyah makanan.", options: ["Gigi taring", "Gigi susu", "Gigi geraham", "Gigi kekal"], answer: "Gigi geraham" },
+                    { question: "Apakah fungsi utama bagi gigi geraham?", options: ["Menggulingkan makanan", "Melumatkan dan mengisar makanan", "Memotong buah-buahan", "Mengoyakkan daging"], answer: "Melumatkan dan mengisar makanan" }
+                ]
+            },
+            {
+                title: "Dunia Haiwan", colorClass: "bg-rose-600 border-rose-400 text-rose-200",
+                questions: [
+                    { question: "Sebutkan satu contoh haiwan yang bermigrasi untuk mengelakkan cuaca sejuk melampau.", options: ["Kucing parsi", "Burung layang-layang", "Buaya tembaga", "Semut api"], answer: "Burung layang-layang" },
+                    { question: "Apakah tujuan kerbau berendam di dalam lumpur?", options: ["Untuk mencari kawan baru", "Untuk membersihkan bulu", "Untuk menyejukkan badannya", "Sengaja mahu bermain kotor"], answer: "Untuk menyejukkan badannya" },
+                    { question: "Sebutkan satu contoh haiwan yang mempunyai tanduk yang tajam untuk mempertahankan diri.", options: ["Kuda belang", "Badak sumbu", "Rusa", "Gajah"], answer: "Rusa" },
+                    { question: "Sebutkan satu haiwan berbisa yang boleh membahayakan musuhnya.", options: ["Ular tedung", "Burung helang", "Arnab hutan", "Ikan lumba-lumba"], answer: "Ular tedung" },
+                    { question: "Apakah maksud kategori haiwan vertebrata?", options: ["Haiwan yang hidup di dalam air sahaja", "Haiwan yang mempunyai tulang belakang", "Haiwan yang memakan tumbuhan sahaja", "Haiwan yang melahirkan anak"], answer: "Haiwan yang mempunyai tulang belakang" }
+                ]
+            }
+        ];
+
+        // --- SISTEM AUDIO API ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudioContext() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!audioCtx || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playHover() { playTone(800, 'sine', 0.1, 0.03); }
+        function playCorrectSound() {
+            playTone(523.25, 'sine', 0.1, 0.1);
+            setTimeout(() => playTone(659.25, 'sine', 0.1, 0.1), 100); 
+            setTimeout(() => playTone(783.99, 'sine', 0.2, 0.1), 200); 
+        }
+        function playIncorrectSound() {
+            playTone(200, 'sawtooth', 0.2, 0.1);
+            setTimeout(() => playTone(150, 'sawtooth', 0.3, 0.1), 150);
+        }
+        function playUnlockSound() {
+            playTone(440, 'square', 0.1, 0.05);
+            setTimeout(() => playTone(880, 'square', 0.2, 0.05), 150);
+        }
+
+        document.addEventListener('click', initAudioContext, { once: true });
+        document.addEventListener('touchstart', initAudioContext, { once: true });
+
+        // --- BACKGROUND BINTANG ---
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 80; i++) {
+            const star = document.createElement('div');
+            star.style.position = 'absolute';
+            star.style.left = `${Math.random() * 100}vw`;
+            star.style.top = `${Math.random() * 100}vh`;
+            star.style.width = `${Math.random() * 3 + 1}px`;
+            star.style.height = star.style.width;
+            star.style.backgroundColor = 'white';
+            star.style.borderRadius = '50%';
+            star.style.opacity = Math.random();
+            star.style.boxShadow = '0 0 4px rgba(255,255,255,0.7)';
+            starsContainer.appendChild(star);
+        }
+
+        // --- SISTEM PENGIMBAS QR CODE ---
+        let html5QrCode;
+
+        function startScanner() {
+            initAudioContext();
+            
+            const errorBox = document.getElementById('qrError');
+            errorBox.classList.add('hidden');
+            
+            document.getElementById('scannerPlaceholder').classList.add('hidden');
+            document.getElementById('startScanBtn').classList.add('hidden');
+            document.getElementById('reader').classList.remove('hidden');
+            document.getElementById('scanLine').classList.remove('hidden');
+
+            html5QrCode = new Html5Qrcode("reader");
+            
+            const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+                
+                // 1. Pautan Rasmi Anda (Telah ditukar kepada pautan Bitly yang anda berikan)
+                const kodQRRasmi = "https://bit.ly3T4Cear?r=qr"; 
+                const kodQRAlternatif = "https://bit.ly/3T4Cear?r=qr"; // Jaga-jaga jika ada tanda '/'
+                
+                // 2. LOGIK PENGESAHAN YANG TELAH DIPERBAIKI
+                const teksDiimbas = decodedText.trim();
+                
+                if (teksDiimbas === kodQRRasmi || teksDiimbas === kodQRAlternatif || teksDiimbas.toLowerCase().includes("mathsrathon")) {
+                    html5QrCode.stop().then(() => {
+                        grantAccess();
+                    }).catch((err) => { console.log(err); });
+                } else {
+                    playIncorrectSound();
+                    const errorBox = document.getElementById('qrError');
+                    
+                    // Ini akan tunjukkan apa teks/URL sebenar yang ada di dalam QR Code anda
+                    errorBox.innerHTML = `❌ QR Code tidak sah! Sila imbas QR Code rasmi.<br><span class="text-[11px] text-rose-200/90 mt-1.5 block font-mono bg-rose-950/50 p-2 rounded">Imbasan dikesan: ${teksDiimbas}</span>`;
+                    errorBox.classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        errorBox.classList.add('hidden');
+                    }, 8000);
+                }
+            };
+
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            
+            html5QrCode.start({ facingMode: "environment" }, config, qrCodeSuccessCallback)
+            .catch(err => {
+                document.getElementById('scanLine').classList.add('hidden');
+                document.getElementById('reader').classList.add('hidden');
+                document.getElementById('scannerPlaceholder').classList.remove('hidden');
+                document.getElementById('startScanBtn').classList.remove('hidden');
+                
+                errorBox.innerHTML = "⚠️ Kamera tidak dapat diakses. Sila pastikan keizinan (permission) kamera telah diberikan pada pelayar web anda.";
+                errorBox.classList.remove('hidden');
+            });
+        }
+
+        function toggleManualBtn() {
+            const inputVal = document.getElementById('manualCodeInput').value.trim();
+            const btn = document.getElementById('manualCodeBtn');
+            
+            if (inputVal.length > 0) {
+                btn.disabled = false;
+                btn.className = "px-5 py-3 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-white font-bold rounded-xl border border-cyan-400 transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(6,182,212,0.5)] cursor-pointer";
+            } else {
+                btn.disabled = true;
+                btn.className = "px-5 py-3 bg-slate-800 text-slate-500 font-bold rounded-xl border border-slate-700 transition-all cursor-not-allowed opacity-70";
+            }
+        }
+
+        function checkManualCode() {
+            initAudioContext();
+            const input = document.getElementById('manualCodeInput').value.trim().toUpperCase();
+            const errorBox = document.getElementById('qrError');
+            
+            if (input === 'SAINS2026') {
+                errorBox.classList.add('hidden');
+                if (html5QrCode && html5QrCode.isScanning) {
+                    html5QrCode.stop().then(() => { grantAccess(); }).catch(e => grantAccess());
+                } else {
+                    grantAccess();
+                }
+            } else {
+                playIncorrectSound();
+                errorBox.innerHTML = "❌ Kod akses salah. Sila cuba lagi.";
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        function grantAccess() {
+            playUnlockSound();
+            document.getElementById('qrScreen').classList.add('hidden');
+            
+            const mainMenu = document.getElementById('mainMenu');
+            mainMenu.classList.remove('hidden');
+            mainMenu.classList.add('animate-[fadeIn_0.5s_ease-out]');
+        }
+
+        function lockSystem() {
+            playHover();
+            
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().catch(e => console.log(e));
+            }
+            
+            document.getElementById('scanLine').classList.add('hidden');
+            document.getElementById('reader').classList.add('hidden');
+            document.getElementById('scannerPlaceholder').classList.remove('hidden');
+            document.getElementById('startScanBtn').classList.remove('hidden');
+            
+            document.getElementById('manualCodeInput').value = '';
+            toggleManualBtn();
+            document.getElementById('qrError').classList.add('hidden');
+
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('qrScreen').classList.remove('hidden');
+        }
+
+        // --- LOGIK KUIZ ---
+        let currentCategoryIndex = null;
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startQuiz(categoryIndex) {
+            initAudioContext();
+            currentCategoryIndex = categoryIndex;
+            currentQuestionIndex = 0;
+            score = 0;
+
+            document.getElementById("mainMenu").classList.add("hidden");
+            document.getElementById("resultScreen").classList.add("hidden");
+            document.getElementById("quizScreen").classList.remove("hidden");
+
+            const cat = quizzes[categoryIndex];
+            const badge = document.getElementById("quizBadge");
+            badge.textContent = cat.title;
+            badge.className = `px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${cat.colorClass}`;
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const cat = quizzes[currentCategoryIndex];
+            const q = cat.questions[currentQuestionIndex];
+
+            document.getElementById("questionNumber").textContent = `Soalan ${currentQuestionIndex + 1} daripada 5`;
+            document.getElementById("questionText").textContent = q.question;
+            document.getElementById("progressBar").style.width = `${((currentQuestionIndex) / 5) * 100}%`;
+
+            const container = document.getElementById("optionsContainer");
+            container.innerHTML = "";
+            document.getElementById("feedbackBox").classList.add("hidden");
+            document.getElementById("nextBtn").classList.add("hidden");
+
+            q.options.forEach((opt) => {
+                const btn = document.createElement("button");
+                btn.className = "w-full text-left px-5 py-4 bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border-2 border-slate-700 hover:border-slate-500 rounded-2xl text-white font-medium transition-all text-sm md:text-base shadow-md";
+                btn.textContent = opt;
+                btn.onmouseenter = () => playHover();
+                btn.onclick = () => checkAnswer(opt, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedOpt, selectedBtn) {
+            const cat = quizzes[currentCategoryIndex];
+            const q = cat.questions[currentQuestionIndex];
+            const allButtons = document.getElementById("optionsContainer").querySelectorAll("button");
+
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add("opacity-50", "cursor-default");
+                btn.classList.remove("hover:bg-slate-700", "hover:border-slate-500");
+
+                if (btn.textContent === q.answer) {
+                    btn.classList.remove("bg-slate-800", "border-slate-700", "opacity-50");
+                    btn.classList.add("bg-emerald-600/80", "border-emerald-400", "text-white");
+                }
+            });
+
+            const feedbackBox = document.getElementById("feedbackBox");
+            feedbackBox.classList.remove("hidden");
+
+            if (selectedOpt === q.answer) {
+                score++;
+                playCorrectSound();
+                selectedBtn.classList.remove("opacity-50");
+                feedbackBox.className = "mt-6 p-4 rounded-2xl text-center font-bold text-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+                feedbackBox.innerHTML = "🎉 Tahniah! Jawapan anda Tepat & Hebat!";
+            } else {
+                playIncorrectSound();
+                selectedBtn.classList.remove("opacity-50", "bg-slate-800", "border-slate-700");
+                selectedBtn.classList.add("bg-rose-600/80", "border-rose-400");
+                feedbackBox.className = "mt-6 p-4 rounded-2xl text-center font-bold text-lg bg-rose-500/20 text-rose-400 border border-rose-500/40";
+                feedbackBox.innerHTML = `❌ Kurang tepat. Jawapan yang betul ialah: <span class="underline">${q.answer}</span>`;
+            }
+
+            document.getElementById("nextBtn").classList.remove("hidden");
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 5) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById("quizScreen").classList.add("hidden");
+            const resultScreen = document.getElementById("resultScreen");
+            resultScreen.classList.remove("hidden");
+
+            document.getElementById("resultScore").textContent = `${score} / 5`;
+            const title = document.getElementById("resultTitle");
+            const emoji = document.getElementById("resultEmoji");
+            const greeting = document.getElementById("resultGreeting");
+
+            if (score === 5) {
+                title.textContent = "Luar Biasa!";
+                emoji.textContent = "👑🏆✨";
+                greeting.textContent = "Tahniah! Anda adalah Pakar Sains Cilik Terulung!";
+                greeting.className = "text-yellow-400 font-bold mt-2 text-lg";
+            } else if (score >= 3) {
+                title.textContent = "Syabas & Hebat!";
+                emoji.textContent = "🌟👏🥈";
+                greeting.textContent = "Keputusan yang sangat baik! Teruskan usaha bijak anda!";
+                greeting.className = "text-emerald-400 font-bold mt-2 text-lg";
+            } else {
+                title.textContent = "Cuba Lagi!";
+                emoji.textContent = "📚💪🚀";
+                greeting.textContent = "Jangan putus asa! Setiap percubaan adalah permulaan kejayaan!";
+                greeting.className = "text-amber-400 font-bold mt-2 text-lg";
+            }
+        }
+
+        function restartCurrentQuiz() {
+            if (currentCategoryIndex !== null) startQuiz(currentCategoryIndex);
+        }
+
+        function goBack() {
+            document.getElementById("quizScreen").classList.add("hidden");
+            document.getElementById("resultScreen").classList.add("hidden");
+            document.getElementById("mainMenu").classList.remove("hidden");
+        }
+    </script>
+</body>
+</html>
